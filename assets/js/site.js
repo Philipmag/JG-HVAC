@@ -227,6 +227,34 @@ if(core){
   if(core.hasService(s,cfg.serviceLabels))form.elements.service.value=s;if(p)form.elements.postal.value=p;
   preference();setStep(0,false);
  }
+ /* Contact form: Netlify Forms receives the URL-encoded post. Without JavaScript the browser posts it natively. */
+ const contact=$('#contact-form');
+ if(contact){
+  const send=$('[type="submit"]',contact),status=$('[data-contact-status]',contact),errorBox=$('[data-contact-error]',contact),success=$('[data-contact-success]');
+  let busy=false;
+  contact.noValidate=true;
+  function mark(name,msg){
+   const field=contact.elements.namedItem(name),el=$('#contact-'+name+'-error',contact);if(!field||!el)return;
+   el.textContent=msg||'';el.hidden=!msg;
+   if(msg){field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',el.id);}else{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}
+  }
+  contact.addEventListener('input',e=>mark(e.target.name));
+  contact.addEventListener('submit',async e=>{
+   e.preventDefault();if(busy)return;
+   const body=new FormData(contact),errors=core.validateContact(Object.fromEntries(body.entries())),failing=Object.keys(errors);
+   errorBox.hidden=true;['name','email','phone','message'].forEach(n=>mark(n,errors[n]));
+   if(failing.length){contact.elements.namedItem(failing[0]).focus();return;}
+   busy=true;send.disabled=true;status.textContent='Sending your message…';
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+   try{
+    const response=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body).toString(),signal:controller.signal});
+    if(!response.ok)throw new Error('Rejected');
+    contact.reset();contact.hidden=true;success.hidden=false;success.focus();
+   }catch(err){errorBox.textContent='We could not confirm that your message was sent. Your details remain here. Please check your connection and try again.';errorBox.hidden=false;errorBox.focus();}
+   finally{clearTimeout(timeout);busy=false;send.disabled=false;status.textContent='';}
+  });
+  $('[data-contact-reset]',success).addEventListener('click',()=>{success.hidden=true;contact.hidden=false;contact.elements.namedItem('name').focus();});
+ }
 }
 /* Reveal only enhanced pages; all page content is present in HTML. */
 if('IntersectionObserver'in window&&!motion.matches){

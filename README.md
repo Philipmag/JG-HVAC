@@ -1,6 +1,6 @@
 # J&G Appliances and HVAC Services: website
 
-A complete, original, mobile-first static site with 18 content pages and a custom not-found page. Designed in solid deep blue, golden yellow and white with a local font system. The site does not rely on Tailwind, GSAP, React, image CDNs, remote fonts or a build server.
+A complete, original, mobile-first static site with 19 content pages and a custom not-found page. Designed in solid deep blue, golden yellow and white with a local font system. The site does not rely on Tailwind, GSAP, React, image CDNs, remote fonts or a build server.
 
 ## Open the site
 1. Extract the ZIP **completely**. Do not open the HTML directly inside a compressed folder.
@@ -51,6 +51,10 @@ GitHub Pages is static hosting: it cannot itself receive, validate, store or ema
 The endpoint must support the site's origin and CORS preflight, validate every input on the server, use spam/rate protections, apply access/retention controls, and deliver to the approved contact recipient. Respond with a successful 2xx and, if JSON, do not return `{ "ok": false }` for accepted submissions. Delivery errors retain form data on the screen. A successful submission means request received, NOT appointment confirmed. Arrange durable queueing/idempotency or duplicate handling server-side, including timed-out responses. A backend or inbox has not been connected or tested against a real provider.
 
 No API keys or passwords may be placed in these public files. Keep contact details, user inquiries, logs and customer photos approved for publication separate from sensitive records.
+
+## Contact form
+
+The Contact page (`contact/index.html`, template `contact_page()` in `tools/build.py`) uses Netlify Forms and does not depend on `launchReady` or `bookingEndpoint`. Netlify detects the form named `contact` when the site deploys; messages then appear under Forms in the Netlify project. It only delivers when the site is hosted on Netlify: on GitHub Pages or a local server, sending shows an error and keeps the visitor's text. Keep the field names stable, because renaming one hides its older data in the Netlify dashboard.
 
 ## Testing
 

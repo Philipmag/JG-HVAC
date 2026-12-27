@@ -79,7 +79,7 @@ for f,o in parsed.items():
  if not config['launchReady']:check(any(t=='meta' and a.get('name')=='robots' and 'noindex' in a.get('content','') for t,a in o.tags),f'{f.name}: preview indexable')
 check((ROOT/'assets/media/equipment-3d.mp4').stat().st_size>0,'Missing 3D clip')
 check((ROOT/'assets/images/brand-mark.svg').exists(),'Missing J&G mark')
-check(len(pages)==19,f'Expected 19 HTML documents, got {len(pages)}')
+check(len(pages)==20,f'Expected 20 HTML documents, got {len(pages)}')
 for f in (ROOT/'assets/css').glob('*.css'):
  for r in re.findall(r'url\(["\']?([^)"\']+)',f.read_text()):
   if not r.startswith('data:'):check((f.parent/r).resolve().exists(),f'CSS missing asset {r}')

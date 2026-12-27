@@ -48,3 +48,10 @@ test('plain text export distinguishes prepared from delivered and preserves inpu
  const txt=c.formatRequest({...valid,issue:'<script>user input</script>'},labels);
  assert.match(txt,/Not delivered or confirmed/);assert.match(txt,/K9J 1A1/);assert.match(txt,/<script>user input<\/script>/);
 });
+test('contact message requires name, email and message; phone is optional but checked',()=>{
+ const msg={name:'Test Example',email:'test@example.invalid',phone:'',message:'Do you service ductless units?'};
+ assert.deepEqual(c.validateContact(msg),{});
+ assert.deepEqual(Object.keys(c.validateContact({})).sort(),['email','message','name']);
+ assert.ok(c.validateContact({...msg,phone:'123'}).phone);
+ assert.ok(c.validateContact({...msg,message:'a'.repeat(2001)}).message);
+});

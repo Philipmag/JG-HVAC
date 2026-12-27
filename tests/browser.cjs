@@ -85,6 +85,18 @@ async function main(){
   const downloadPromise=page.waitForEvent('download');await page.locator('[data-download]').click();const download=await downloadPromise;assert.equal(download.suggestedFilename(),'JG-service-request.txt');
   await page.locator('[data-reset]').click();await waitVisible(page.locator('[data-step="0"]'));assert.equal(await page.locator('#name').inputValue(),'');
   console.log('PASS carousel, filters, gallery, FAQ, postal check, request and preview export');
+  // The contact form posts to Netlify Forms; intercept it so nothing is delivered.
+  let contactStatus=500,posted=null;
+  await page.route(url=>url.pathname==='/',async route=>{posted=route.request();await route.fulfill({status:contactStatus,contentType:'text/html',body:''});});
+  await page.goto(base+'contact/index.html');const contact=page.locator('#contact-form');
+  await contact.locator('[type="submit"]').click();await waitVisible(page.locator('#contact-name-error'));await waitHidden(page.locator('#contact-phone-error'));assert.equal(posted,null);
+  await page.locator('#contact-name').fill('Test Example');await page.locator('#contact-email').fill('test@example.invalid');await page.locator('#contact-message').fill('Synthetic question & details');
+  await contact.locator('[type="submit"]').click();await waitVisible(page.locator('[data-contact-error]'));assert.equal(await page.locator('#contact-name').inputValue(),'Test Example');
+  contactStatus=200;await contact.locator('[type="submit"]').click();await waitVisible(page.locator('[data-contact-success]'));await waitHidden(contact);
+  assert.equal(posted.method(),'POST');assert.match(posted.headers()['content-type'],/x-www-form-urlencoded/);
+  const sent=new URLSearchParams(posted.postData());assert.equal(sent.get('message'),'Synthetic question & details');assert.equal(sent.get('bot-field'),'');
+  await page.locator('[data-contact-reset]').click();await waitVisible(contact);assert.equal(await page.locator('#contact-name').inputValue(),'');
+  console.log('PASS contact form validation, failure and success; no real message sent');
   // Simulate an owner-configured endpoint without sending anything to the internet.
   await page.route('**/assets/js/config.js',async route=>{
    const script=fs.readFileSync(path.join(root,'assets/js/config.js'),'utf8')+'\nwindow.JG_CONFIG.launchReady=true; window.JG_CONFIG.bookingEndpoint="https://mock.example.invalid/service";';
@@ -101,7 +113,7 @@ async function main(){
   mode='success';await page.locator('[data-submit]').click();await waitVisible(page.locator('[data-success]'));assert.match(await page.locator('[data-success-message]').textContent(),/not a confirmed appointment/);assert.equal(received.service,'dryer');assert.equal(received.email,'test@example.invalid');
   console.log('PASS simulated delivery failure and acknowledgement; no real request sent');
   // Browser page error events are never expected; the mock 503 is deliberately expected.
-  assert.deepEqual(problems.filter(p=>!p.startsWith('HTTP 503 https://mock.example.invalid/')),[]);
+  assert.deepEqual(problems.filter(p=>!p.startsWith('HTTP 503 https://mock.example.invalid/')&&p!=='HTTP 500 '+new URL('/',base).href),[]);
   const nojs=await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:812}});
   await nojs.goto(base+'index.html');assert.ok(await nojs.locator('h1').isVisible());assert.ok(await nojs.locator('[data-slide="0"]').isVisible());await waitVisible(nojs.locator('.no-js-nav'));
   console.log('PASS no-JavaScript primary content and navigation');

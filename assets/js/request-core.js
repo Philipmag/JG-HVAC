@@ -35,6 +35,14 @@
     return e;
   }
   function validate(d,labels){return Object.assign({},...[0,1,2].map(i=>validateStep(d,i,labels)));}
+  function validateContact(input){
+    const d=Object.fromEntries(['name','email','phone','message'].map(k=>[k,clean(input[k])])),e={};
+    if(!d.name||d.name.length>100)e.name='Enter your name (up to 100 characters).';
+    if(!isEmail(d.email))e.email='Enter a valid email address.';
+    if(d.phone&&!isPhone(d.phone))e.phone='Enter a valid phone number with 10–15 digits, or leave this blank.';
+    if(d.message.length<5||d.message.length>2000)e.message='Please write a message of 5–2,000 characters.';
+    return e;
+  }
   function checkPostal(value,cfg){
     const code=postal(value);if(!code)return {status:'invalid',code:''};
     const prefixes=(cfg.servicePostalPrefixes||[]).map(x=>clean(x).toUpperCase()).filter(Boolean);
@@ -51,5 +59,5 @@
   function formatRequest(data,labels){
     return 'J&G Appliances and HVAC Services\nPREPARED REQUEST: Not delivered or confirmed\n\n'+fields(data,labels).map(([k,v])=>k+': '+v).join('\n')+'\n\nContact J&G through an approved channel to submit this request.\n';
   }
-  return {postal,normalize,validateStep,validate,checkPostal,endpointValid,fields,formatRequest,hasService};
+  return {postal,normalize,validateStep,validate,validateContact,checkPostal,endpointValid,fields,formatRequest,hasService};
 });
