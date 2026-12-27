@@ -1,0 +1,12 @@
+{
+  "name":"jg-hvac-static-site",
+  "version":"1.0.0",
+  "private":true,
+  "description":"Optional development tests for the J&G HVAC static website; no production dependencies.",
+  "scripts":{
+    "test":"node --test tests/core.test.cjs tests/experience.test.cjs && python3 tests/verify_site.py",
+    "test:browser":"node tests/browser.cjs",
+    "serve":"python3 -m http.server 8000"
+  },
+  "devDependencies":{"playwright":"1.62.1"}
+}
