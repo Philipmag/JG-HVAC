@@ -372,7 +372,7 @@ html:not(.js) .project-show :is(.slide-controls,.project-thumbs){display:none}
 .key-open{background:var(--tint)}.key-picked{background:var(--blue)}
 .key-closed{background:linear-gradient(to bottom right,transparent 46%,#64738a 46% 54%,transparent 54%)}
 .choice-grid .choice input{width:18px;height:18px;min-height:0;flex:none;padding:0}
-@media(min-width:1000px){[data-booking]:not([hidden]){display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:8px 24px}[data-booking] .calendar-choice{align-content:start;padding-top:16px}[data-booking] .field-error{grid-column:1/-1}}
+@media(min-width:1260px){[data-booking]:not([hidden]){display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:8px 24px}[data-booking] .calendar-choice{align-content:start;padding-top:16px}[data-booking] .field-error{grid-column:1/-1}}
 [data-booking][hidden]{display:none}
 .calendar-choice{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
 .calendar-choice p{margin:0;flex:1 1 180px;font-size:.92rem;color:var(--ink);font-weight:550}
