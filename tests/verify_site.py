@@ -41,8 +41,10 @@ for f,o in parsed.items():
   if p.scheme or p.netloc:
    check(tag not in ['script','img','source','stylesheet'],f'{rel}: unexpected remote runtime resource {value}')
    return
-  check(not value.startswith('/'),f'{rel}: root-absolute link breaks GitHub repository paths {value}')
-  target=(f.parent/unquote(p.path)).resolve() if p.path else f
+  if f.name=='404.html' and value.startswith('/'):target=(ROOT/unquote(p.path).lstrip('/')).resolve()
+  else:
+   check(not value.startswith('/'),f'{rel}: use a relative link {value}')
+   target=(f.parent/unquote(p.path)).resolve() if p.path else f
   if target.is_dir():target=target/'index.html'
   check(target.exists(),f'{rel}: missing {value}')
   if p.fragment and target in parsed:
@@ -75,6 +77,17 @@ for f,o in parsed.items():
  check(chr(0x2014) not in unescape(text),f'{rel}: em dash found')
  check(not re.search(r'cdn\.tailwindcss\.com|clarax|lorem ipsum',text,re.I),f'{rel}: legacy or placeholder content')
 config=json.loads((ROOT/'site-settings.json').read_text())
+tel='tel:+'+re.sub(r'\D','',config['phone'])
+for f,o in parsed.items():
+ rel=f.relative_to(ROOT);hrefs=[a.get('href','') for t,a in o.tags if t=='a']
+ check({x for x in hrefs if x.startswith('tel:')}=={tel},f'{rel}: missing or inconsistent phone link')
+ check({x for x in hrefs if x.startswith('mailto:')}=={'mailto:'+config['email']},f'{rel}: missing or inconsistent email link')
+ check(any(x.startswith('https://www.google.com/maps/dir/') for x in hrefs),f'{rel}: missing directions link')
+ ld=json.loads(o.ld[0]);business=ld.get('provider',ld)
+ check(business['name']==config['businessName'] and 'tel:'+business['telephone']==tel and business['address']['streetAddress']==config['address']['street'],f'{rel}: structured data does not match site settings')
+ check('J & G' not in unescape(f.read_text()),f'{rel}: old business name')
+if not config['launchReady']:check('noindex' in (ROOT/'_headers').read_text(),'_headers: preview indexable')
+for name in ['service-request','contact']:check(any(t=='form' and a.get('name')==name and a.get('data-netlify')=='true' for o in parsed.values() for t,a in o.tags),f'Netlify form missing: {name}')
 for f,o in parsed.items():
  if not config['launchReady']:check(any(t=='meta' and a.get('name')=='robots' and 'noindex' in a.get('content','') for t,a in o.tags),f'{f.name}: preview indexable')
 check((ROOT/'assets/media/equipment-3d.mp4').stat().st_size>0,'Missing 3D clip')

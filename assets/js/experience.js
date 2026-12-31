@@ -131,7 +131,7 @@ $$('[data-swipe-panel]').forEach(panel=>{
 });
 // One anime-style diagonal image reveal per selected panel, no repeating movement.
 if('IntersectionObserver'in root&&!reduce.matches){
- const elements=$$('.hero-visual,.service-card-image,.photo-card,.split-image,.page-img');
+ const elements=$$('.hero-visual,.service-card-image,.photo-card,.split-image,.page-img,.project-stage');
  const io=new IntersectionObserver(entries=>{
   let stagger=0;
   entries.forEach(entry=>{

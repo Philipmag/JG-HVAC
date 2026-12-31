@@ -1,18 +1,37 @@
 {
-  "businessName": "J & G Appliances and HVAC Services",
+  "businessName": "J&G Appliances and HVAC Services",
   "shortName": "J&G",
+  "contactName": "Jerome",
+  "address": {
+    "street": "899 Clonsilla Avenue",
+    "city": "Peterborough",
+    "region": "ON",
+    "postalCode": "K9J 7G9",
+    "country": "CA",
+    "latitude": 44.2866373,
+    "longitude": -78.3491891
+  },
   "market": "",
   "marketConfirmed": false,
-  "phone": "",
-  "email": "",
-  "domain": "",
+  "phone": "+1 (705) 808-2624",
+  "email": "customer@jghvacapp.ca",
+  "domain": "https://jghvacapp.ca",
   "phoneSupport24h": true,
-  "bookingEndpoint": "",
+  "formDeliveryVerified": false,
   "servicePostalPrefixes": [],
   "serviceAreaConfirmed": false,
   "showRegistration": false,
   "registrationNumber": "",
   "registrationUrl": "",
-  "reviewUrl": "",
+  "reviewUrl": "https://maps.app.goo.gl/iRpxYVThgSLK2YNz9",
+  "reviews": [
+    {
+      "author": "Zabeth",
+      "rating": 5,
+      "service": "Microwave repair",
+      "source": "Google",
+      "text": "Wonderful, the man was so nice and at a reasonable price too"
+    }
+  ],
   "launchReady": false
 }

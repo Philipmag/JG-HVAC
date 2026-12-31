@@ -273,3 +273,63 @@ html:not(.js) [data-motion-toggle]{display:none}
 /* Keep contact/navigation controls visibly operable and text labels quiet. */
 .brand-type small,.photo-caption,.trust-item small,.swipe-category{letter-spacing:0}
 .nav-mobile-open{overflow:hidden}
+/* Project slideshow: whole photos on navy, because the job photos have very different shapes. */
+.project-show{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);background:var(--navy);color:#fff;border-radius:16px;overflow:hidden}
+.project-stage{position:relative;height:clamp(300px,42vw,520px);background:var(--blue-dark)}
+.project-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .34s var(--ease),visibility 0s .34s}
+.project-slide.active{opacity:1;visibility:visible;transition:opacity .34s var(--ease)}
+.project-slide a{display:block;height:100%}
+.project-slide a:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
+.project-slide img{width:100%;height:100%;object-fit:contain}
+.project-info{display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:32px}
+.project-info h3{font-size:clamp(1.4rem,2.3vw,1.9rem);margin:0 0 8px}
+.project-info p{color:#d4dff3;margin:0}
+.project-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:20px;font-size:.86rem;color:#d4dff3;font-variant-numeric:tabular-nums}
+.project-meta [data-slide-caption]{color:var(--yellow);font-weight:600}
+.project-show .slide-controls .icon-btn{width:48px;height:48px}
+.project-thumbs{position:relative;grid-column:1/-1;display:flex;gap:8px;padding:12px;overflow-x:auto;border-top:1px solid rgba(255,255,255,.15)}
+.project-thumbs button{flex:1 0 72px;height:64px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none;cursor:pointer;opacity:.65;transition:opacity .16s var(--ease)}
+.project-thumbs button:hover{opacity:1}
+.project-thumbs button[aria-current=true]{border-color:var(--yellow);opacity:1}
+.project-thumbs img{width:100%;height:100%;object-fit:cover}
+html:not(.js) .project-show :is(.slide-controls,.project-thumbs){display:none}
+/* Google reviews */
+.reviews{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:48px;align-items:center}
+.reviews h2{margin:0 0 8px}
+.reviews .inline-link{margin-top:16px}
+.review-list{display:grid;gap:16px}
+.review{margin:0;padding:32px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.review-stars{display:flex;gap:2px;color:#b57a00}
+.review-stars .icon{width:22px;height:22px}
+.review blockquote{margin:12px 0 20px}
+.review blockquote p{font-size:clamp(1.2rem,2vw,1.5rem);line-height:1.4;color:var(--ink);margin:0}
+.review figcaption{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.9rem;color:var(--muted)}
+.review figcaption strong{color:var(--ink)}
+/* Business contact details */
+.contact-block{font-style:normal;background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;margin:16px 0}
+.contact-block:first-child{margin-top:0}
+.contact-block h3{margin:0 0 4px}
+.contact-block p{margin:0 0 8px;font-size:.9rem}
+.contact-block a{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:10px 0;color:var(--blue);font-weight:600;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.contact-block a:hover span{text-decoration:underline}
+.contact-block .icon{flex-shrink:0;margin-top:3px}
+.contact-block small{display:block;color:var(--muted);font-weight:500}
+@media(max-width:900px){
+  .project-show,.reviews{grid-template-columns:1fr}
+  .reviews{gap:24px}
+  .project-stage{height:clamp(260px,68vw,480px)}
+  .project-info{flex-direction:row;align-items:flex-end;padding:24px}
+}
+@media(max-width:650px){
+  .project-info{flex-direction:column;align-items:stretch;gap:16px;padding:20px}
+  .project-info>div:first-child{min-height:136px}
+  .review{padding:24px}
+}
+@media(prefers-reduced-motion:reduce){.project-slide,.project-slide.active{transition:none}}
+/* Layout fixes: postal-code card on phones, header between 901 and 1000 px, tidy address link. */
+.area-card>*{min-width:0}
+.utility-address{color:inherit}
+.utility-address:hover{text-decoration:underline}
+.mobile-nav>a[href^="mailto:"]{overflow-wrap:anywhere}
+@media(max-width:900px){.area-card{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px) and (max-width:1000px){.nav-actions .button.small{display:none}}

@@ -1,0 +1,9 @@
+# Project files that are in the repository but are not part of the website.
+/tools/*             /404.html  404!
+/tests/*             /404.html  404!
+/README.md           /404.html  404!
+/BRAND_AND_DESIGN.md /404.html  404!
+/QA_REPORT.md        /404.html  404!
+/ASSET_CREDITS.md    /404.html  404!
+/package.json        /404.html  404!
+/site-settings.json  /404.html  404!
