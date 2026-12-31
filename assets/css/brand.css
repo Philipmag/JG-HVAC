@@ -326,10 +326,11 @@ html:not(.js) .project-show :is(.slide-controls,.project-thumbs){display:none}
   .review{padding:24px}
 }
 @media(prefers-reduced-motion:reduce){.project-slide,.project-slide.active{transition:none}}
-/* Layout fixes: postal-code card on phones, header between 901 and 1000 px, tidy address link. */
+/* Layout fixes: postal-code card on phones, header between 901 and 1100 px, tidy address link. */
 .area-card>*{min-width:0}
 .utility-address{color:inherit}
 .utility-address:hover{text-decoration:underline}
 .mobile-nav>a[href^="mailto:"]{overflow-wrap:anywhere}
 @media(max-width:900px){.area-card{grid-template-columns:minmax(0,1fr)}}
-@media(min-width:901px) and (max-width:1000px){.nav-actions .button.small{display:none}}
+.nav-actions .button.small{white-space:nowrap}
+@media(min-width:901px) and (max-width:1100px){.nav-actions .button.small{display:none}}

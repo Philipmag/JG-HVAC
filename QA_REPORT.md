@@ -10,12 +10,14 @@ Business details, Netlify Forms delivery, project slideshow and Google review.
 | Layout in Chromium | Pass: 19 pages at 320, 375, 768, 1024 and 1280 px, no sideways scrolling |
 | Slideshows, 3D animation, swipe picker, filters, photo viewer, FAQ, postal check | Pass in Chromium |
 | Forms | Pass with intercepted posts: validation, rejected and accepted submissions |
+| Forms on the Netlify preview | Pass: Netlify accepted one labelled test through each form, and answers 404 to an unknown form |
+| Project files on the Netlify preview | Pass: blocked with 404; `noindex` header present |
 | Pages without JavaScript, and the not-found page | Pass |
 | Launch build, in a temporary copy | Pass: blocked while settings are missing; otherwise removes `noindex` and writes a 19-page sitemap |
 
 ## Fixed during the audit
 
-- The home and Service area pages scrolled sideways on phones 375 to 414 px wide, and the header overflowed between 901 and 1000 px.
+- The home and Service area pages scrolled sideways on phones 375 to 414 px wide, and the header overflowed on small laptops.
 - The service request form sent nothing. It now posts to Netlify Forms.
 - Project notes, tests and build scripts were publicly readable on the preview site.
 - Visible text included internal notes such as "supplied service list" and "must be approved before launch".
