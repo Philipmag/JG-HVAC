@@ -40,11 +40,10 @@ test('consent is an explicit true boolean',()=>{
  assert.ok(c.validateStep({...valid,consent:'on'},2,labels).consent);
  assert.deepEqual(c.validateStep(valid,2,labels),{});
 });
-test('only credential-free HTTPS endpoint allowed',()=>{
- for(const url of ['','http://example.com','file:///file','https://user:secret@example.com/','javascript:alert(1)','https://example.com/#hash'])assert.equal(c.endpointValid(url),false);
- assert.equal(c.endpointValid('https://example.com/api/service'),true);
-});
-test('plain text export distinguishes prepared from delivered and preserves input',()=>{
- const txt=c.formatRequest({...valid,issue:'<script>user input</script>'},labels);
- assert.match(txt,/Not delivered or confirmed/);assert.match(txt,/K9J 1A1/);assert.match(txt,/<script>user input<\/script>/);
+test('contact message requires name, email and message; phone is optional but checked',()=>{
+ const msg={name:'Test Example',email:'test@example.invalid',phone:'',message:'Do you service ductless units?'};
+ assert.deepEqual(c.validateContact(msg),{});
+ assert.deepEqual(Object.keys(c.validateContact({})).sort(),['email','message','name']);
+ assert.ok(c.validateContact({...msg,phone:'123'}).phone);
+ assert.ok(c.validateContact({...msg,message:'a'.repeat(2001)}).message);
 });

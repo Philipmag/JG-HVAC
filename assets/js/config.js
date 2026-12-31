@@ -1,12 +1,11 @@
 window.JG_CONFIG = {
-  "bookingEndpoint": "",
   "servicePostalPrefixes": [],
   "serviceAreaConfirmed": false,
   "marketConfirmed": false,
   "market": "",
   "launchReady": false,
-  "phone": "",
-  "email": "",
+  "phone": "+1 (705) 808-2624",
+  "email": "customer@jghvacapp.ca",
   "serviceLabels": {
     "furnace": "Furnace services",
     "ac": "Air conditioning",

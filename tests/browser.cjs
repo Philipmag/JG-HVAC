@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
-const root=path.join(__dirname,'..'),prefix='/jg-hvac/';
+const root=path.join(__dirname,'..'),prefix='/';
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.mp4':'video/mp4','.json':'application/json','.txt':'text/plain'};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');
@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{
  let local=path.resolve(root,decodeURIComponent(u.pathname.slice(prefix.length)));
  if(local!==root&&!local.startsWith(root+path.sep)){res.writeHead(404).end();return;}
  if(fs.existsSync(local)&&fs.statSync(local).isDirectory())local=path.join(local,'index.html');
- if(!fs.existsSync(local)){res.writeHead(404).end();return;}
+ if(!fs.existsSync(local)){res.writeHead(404,{'Content-Type':'text/html; charset=utf-8'});fs.createReadStream(path.join(root,'404.html')).pipe(res);return;}
  res.writeHead(200,{'Content-Type':mime[path.extname(local)]||'application/octet-stream'});fs.createReadStream(local).pipe(res);
 });
 const waitVisible=async locator=>{await locator.waitFor({state:'visible'});assert.ok(await locator.isVisible());};
@@ -29,17 +29,24 @@ async function main(){
    await page.setViewportSize({width,height:900});await page.goto(base+'index.html');await page.waitForLoadState('networkidle');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+width);
    assert.ok(await page.locator('h1').isVisible());
-   assert.ok(await page.locator('[data-slide="0"]').evaluate(e=>e.querySelector('img').complete&&e.querySelector('img').naturalWidth>0));
+   assert.ok(await page.locator('.hero-visual [data-slide="0"]').evaluate(e=>e.querySelector('img').complete&&e.querySelector('img').naturalWidth>0));
    if(width<=900){await page.getByRole('button',{name:'Open menu'}).click();await waitVisible(page.locator('#mobile-nav'));await page.keyboard.press('Escape');await waitHidden(page.locator('#mobile-nav'));}
    console.log('PASS layout and navigation '+width+'px');
   }
   assert.ok(await page.locator('[data-equipment-video]').count()===1);
   assert.ok(await page.locator('[data-equipment-video]').evaluate(e=>e.paused));
   await waitVisible(page.locator('[data-motion-toggle]'));
-  await page.locator('[data-slide-next]').click();assert.equal(await page.locator('[data-slide="1"]').getAttribute('aria-hidden'),'false');
-  await page.locator('[data-slide-to="2"]').click();assert.equal(await page.locator('[data-slide="2"]').getAttribute('aria-hidden'),'false');
-  await page.locator('[data-slide-prev]').click();assert.equal(await page.locator('[data-slide="1"]').getAttribute('aria-hidden'),'false');
-  assert.ok(await page.locator('[data-slide-play]').isDisabled(),'Autoplay disabled in reduced motion');
+  const hero=page.locator('.hero-visual');
+  await hero.locator('[data-slide-next]').click();assert.equal(await hero.locator('[data-slide="1"]').getAttribute('aria-hidden'),'false');
+  await hero.locator('[data-slide-to="2"]').click();assert.equal(await hero.locator('[data-slide="2"]').getAttribute('aria-hidden'),'false');
+  await hero.locator('[data-slide-prev]').click();assert.equal(await hero.locator('[data-slide="1"]').getAttribute('aria-hidden'),'false');
+  assert.ok(await hero.locator('[data-slide-play]').isDisabled(),'Autoplay disabled in reduced motion');
+  const show=page.locator('.project-show'),photos=await show.locator('.project-slide').count();
+  assert.equal(photos,7);assert.equal(await show.locator('.project-slide:visible').count(),1);
+  await show.locator('[data-slide-next]').click();assert.equal(await show.locator('[data-slide-count]').textContent(),'2 of 7');
+  await show.locator('[data-slide-to="6"]').click();assert.equal(await show.locator('[data-slide-title]').textContent(),'Mechanical room connections');
+  await show.locator('[data-slide-next]').click();assert.equal(await show.locator('[data-slide-count]').textContent(),'1 of 7');
+  assert.equal(await page.locator('#reviews .review').count(),JSON.parse(fs.readFileSync(path.join(root,'site-settings.json'),'utf8')).reviews.length);
   const deck=page.locator('[data-swipe-panel]');
   await waitVisible(deck);
   assert.equal(await deck.locator('[data-swipe-progress]').textContent(),'Service 1 of 6');
@@ -68,7 +75,7 @@ async function main(){
   assert.ok(await card.evaluate(e=>e===document.activeElement),'Dialog restores trigger focus');
   const faq=page.locator('[data-accordion] details');await faq.nth(0).locator('summary').click();await faq.nth(1).locator('summary').click();await page.waitForFunction(()=>document.querySelectorAll('[data-accordion] details[open]').length===1);
   const area=page.locator('[data-area-form]');await area.locator('[name="postal"]').fill('XXXX');await area.locator('button[type="submit"]').click();assert.match(await area.locator('[data-area-result]').textContent(),/valid Canadian/);
-  await area.locator('[name="postal"]').fill('K9J 1A1');await area.locator('button[type="submit"]').click();assert.match(await area.locator('[data-area-result]').textContent(),/not yet been confirmed/);
+  await area.locator('[name="postal"]').fill('K9J 1A1');await area.locator('button[type="submit"]').click();assert.match(await area.locator('[data-area-result]').textContent(),/confirm whether we cover/);
   const quick=page.locator('[data-quick-form]');await quick.locator('button[type="submit"]').click();await waitVisible(quick.locator('[data-quick-error]'));
   await quick.locator('[name="service"]').selectOption('dryer');await quick.locator('[name="postal"]').fill('k9j1a1');await quick.locator('button[type="submit"]').click();await page.waitForURL('**/request-service/index.html?*');
   assert.equal(await page.locator('#service').inputValue(),'dryer');assert.equal(await page.locator('#postal').inputValue(),'K9J 1A1');
@@ -81,29 +88,45 @@ async function main(){
    await page.locator('[data-submit]').click();await waitVisible(page.locator('#consent-error'));await page.locator('#consent').check();
   }
   await page.locator('[data-step="0"] [data-next]').click();await waitVisible(page.locator('#timing-error'));
-  await completeForm();await page.locator('[data-submit]').click();await waitVisible(page.locator('[data-success]'));assert.match(await page.locator('[data-success-message]').textContent(),/Nothing was sent/);
-  const downloadPromise=page.waitForEvent('download');await page.locator('[data-download]').click();const download=await downloadPromise;assert.equal(download.suggestedFilename(),'JG-service-request.txt');
+  console.log('PASS carousels, reviews, filters, gallery, FAQ, postal check and quick request');
+  // Both forms post to Netlify Forms at "/"; intercept so nothing is delivered.
+  let formStatus=404,posted=null;
+  await page.route(url=>url.pathname==='/',async route=>{if(route.request().method()!=='POST')return route.continue();posted=route.request();await route.fulfill({status:formStatus,contentType:'text/html',body:''});});
+  await completeForm();await page.locator('[data-submit]').click();await waitVisible(page.locator('[data-form-error]'));await waitHidden(page.locator('[data-success]'));
+  assert.match(await page.locator('[data-form-error]').textContent(),/808-2624/);assert.equal(await page.locator('#name').inputValue(),'Test Example');
+  formStatus=200;await page.locator('[data-submit]').click();await waitVisible(page.locator('[data-success]'));
+  const request=Object.fromEntries(new URLSearchParams(posted.postData()));
+  assert.equal(request['form-name'],'service-request');assert.equal(request.service,'Dryer repair');assert.equal(request.postal,'K9J 1A1');assert.equal(request.email,'test@example.invalid');assert.equal(request.consent,'yes');assert.equal(request['bot-field'],'');
   await page.locator('[data-reset]').click();await waitVisible(page.locator('[data-step="0"]'));assert.equal(await page.locator('#name').inputValue(),'');
-  console.log('PASS carousel, filters, gallery, FAQ, postal check, request and preview export');
-  // Simulate an owner-configured endpoint without sending anything to the internet.
-  await page.route('**/assets/js/config.js',async route=>{
-   const script=fs.readFileSync(path.join(root,'assets/js/config.js'),'utf8')+'\nwindow.JG_CONFIG.launchReady=true; window.JG_CONFIG.bookingEndpoint="https://mock.example.invalid/service";';
-   await route.fulfill({body:script,contentType:'application/javascript'});
-  });
-  let mode='failure',received=null;
-  await page.route('https://mock.example.invalid/service',async route=>{
-   if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type, accept'}});return;}
-   received=route.request().postDataJSON();
-   await route.fulfill({status:mode==='failure'?503:200,contentType:'application/json',body:JSON.stringify({ok:mode!=='failure'}),headers:{'Access-Control-Allow-Origin':'*'}});
-  });
-  await page.goto(base+'request-service/index.html?service=dryer&postal=K9J%201A1');await completeForm();
-  await page.locator('[data-submit]').click();await waitVisible(page.locator('[data-form-error]'));assert.equal(await page.locator('#name').inputValue(),'Test Example');
-  mode='success';await page.locator('[data-submit]').click();await waitVisible(page.locator('[data-success]'));assert.match(await page.locator('[data-success-message]').textContent(),/not a confirmed appointment/);assert.equal(received.service,'dryer');assert.equal(received.email,'test@example.invalid');
-  console.log('PASS simulated delivery failure and acknowledgement; no real request sent');
-  // Browser page error events are never expected; the mock 503 is deliberately expected.
-  assert.deepEqual(problems.filter(p=>!p.startsWith('HTTP 503 https://mock.example.invalid/')),[]);
+  console.log('PASS service request rejection and acceptance; no real request sent');
+  formStatus=500;posted=null;
+  await page.goto(base+'contact/index.html');const contact=page.locator('#contact-form');
+  await contact.locator('[type="submit"]').click();await waitVisible(page.locator('#contact-name-error'));await waitHidden(page.locator('#contact-phone-error'));assert.equal(posted,null);
+  await page.locator('#contact-name').fill('Test Example');await page.locator('#contact-email').fill('test@example.invalid');await page.locator('#contact-message').fill('Synthetic question & details');
+  await contact.locator('[type="submit"]').click();await waitVisible(page.locator('[data-contact-error]'));assert.equal(await page.locator('#contact-name').inputValue(),'Test Example');
+  formStatus=200;await contact.locator('[type="submit"]').click();await waitVisible(page.locator('[data-contact-success]'));await waitHidden(contact);
+  assert.equal(posted.method(),'POST');assert.match(posted.headers()['content-type'],/x-www-form-urlencoded/);
+  const sent=new URLSearchParams(posted.postData());assert.equal(sent.get('message'),'Synthetic question & details');assert.equal(sent.get('bot-field'),'');assert.deepEqual(sent.getAll('form-name'),['contact']);
+  await page.locator('[data-contact-reset]').click();await waitVisible(contact);assert.equal(await page.locator('#contact-name').inputValue(),'');
+  console.log('PASS contact form validation, failure and success; no real message sent');
+  // Every page: no sideways scrolling, and working phone and email links in the header, body and footer.
+  const pages=fs.readdirSync(root,{recursive:true}).map(String).filter(f=>f.endsWith('index.html')&&!f.includes('node_modules'));
+  for(const width of [320,375,768,1024,1280]){
+   await page.setViewportSize({width,height:900});
+   for(const file of pages){
+    await page.goto(base+file);
+    const wide=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(wide<=1,file+' is '+wide+'px too wide at '+width);
+    assert.ok(await page.locator('footer a[href="tel:+17058082624"]').isVisible());assert.ok(await page.locator('footer a[href="mailto:customer@jghvacapp.ca"]').isVisible());
+    if(width<=650)assert.ok(await page.locator('.mobile-dock a[href="tel:+17058082624"]').isVisible(),file+' has no call button at '+width);
+   }
+  }
+  console.log('PASS '+pages.length+' pages at five widths: layout, phone and email links');
+  const expected=['HTTP 404 ','HTTP 500 '].map(p=>p+new URL('/',base).href);
+  assert.deepEqual(problems.filter(p=>!expected.includes(p)),[]);
+  await page.goto(base+'missing/nested/page');assert.equal(await page.locator('.brand-mark img').first().evaluate(e=>e.naturalWidth>0),true);await page.locator('main a').click();await page.waitForURL(base+'index.html');
+  console.log('PASS not-found page at a nested path');
   const nojs=await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:812}});
-  await nojs.goto(base+'index.html');assert.ok(await nojs.locator('h1').isVisible());assert.ok(await nojs.locator('[data-slide="0"]').isVisible());await waitVisible(nojs.locator('.no-js-nav'));
+  await nojs.goto(base+'index.html');assert.ok(await nojs.locator('h1').isVisible());assert.ok(await nojs.locator('.hero-visual [data-slide="0"]').isVisible());await waitVisible(nojs.locator('.no-js-nav'));
   console.log('PASS no-JavaScript primary content and navigation');
   await nojs.close();await page.close();
  }finally{if(browser)await browser.close();server.close();}

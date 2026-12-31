@@ -50,7 +50,7 @@ $$('[data-carousel]').forEach(carousel=>{
  function sync(){
   clear();
   if(play){play.innerHTML=playing?pauseIcon:playIcon;play.setAttribute('aria-label',playing?'Pause slideshow':'Play slideshow');play.setAttribute('aria-pressed',String(!playing));}
-  if(playing&&!hover&&!focused&&!document.hidden&&inView&&!motion.matches)timer=setInterval(()=>show(i+1,false),5500);
+  if(playing&&!hover&&!focused&&!document.hidden&&inView&&!motion.matches)timer=setInterval(()=>{if(!document.body.classList.contains('modal-open'))show(i+1,false);},5500);
  }
  function show(n,announce=true){
   i=(n+slides.length)%slides.length;
@@ -58,6 +58,10 @@ $$('[data-carousel]').forEach(carousel=>{
   dots.forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));
   $('[data-slide-title]',carousel).textContent=slides[i].dataset.title;
   $('[data-slide-caption]',carousel).textContent=slides[i].dataset.caption;
+  const text=$('[data-slide-text]',carousel),count=$('[data-slide-count]',carousel),strip=$('[data-slide-thumbs]',carousel);
+  if(text)text.textContent=slides[i].dataset.text;
+  if(count)count.textContent=(i+1)+' of '+slides.length;
+  if(strip)strip.scrollLeft=dots[i].offsetLeft-(strip.clientWidth-dots[i].offsetWidth)/2;
   if(status&&announce)status.textContent='Slide '+(i+1)+' of '+slides.length+': '+slides[i].dataset.title;
   sync();
  }
@@ -126,6 +130,15 @@ if(dialog&&gallery.length){
 /* Native, keyboard-accessible FAQ. */
 $$('[data-accordion]').forEach(group=>{const items=$$('details',group);items.forEach(d=>d.addEventListener('toggle',()=>{if(d.open)items.forEach(o=>{if(o!==d)o.open=false;});}));});
 /* Form tools. */
+/* Netlify answers a form post with 200 only when it has accepted it, and 404 when it has not. */
+async function sendForm(form,data){
+ const body=new URLSearchParams({'form-name':form.getAttribute('name'),...data}),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString(),signal:controller.signal});
+  if(!response.ok)throw new Error('Rejected');
+ }finally{clearTimeout(timeout);}
+}
+const sendFailed='We could not confirm that this was sent. Your details are still here. Please try again, or call '+cfg.phone+'.';
 function queryLink(base,params){
  const url=new URL(base,location.href);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));return url.href;
 }
@@ -152,16 +165,15 @@ if(core){
    result.hidden=false;result.className='area-result '+(r.status==='invalid'?'error':r.status==='in'?'success':'');
    if(r.status==='invalid'){result.textContent='Enter a valid Canadian postal code, such as K9J 1A1.';postal.setAttribute('aria-invalid','true');postal.focus();next.hidden=true;return;}
    postal.value=r.code;postal.removeAttribute('aria-invalid');
-   result.textContent=r.status==='in'?'This postal code is in the configured service area. A visit is still subject to availability.':r.status==='out'?'This postal code is outside the listed service area. You can still ask J&G about availability.':'Postal code format looks good. Exact service-area coverage has not yet been confirmed; you can prepare a request to ask about availability.';
+   result.textContent=r.status==='in'?'This postal code is in our service area. Visit times depend on availability.':r.status==='out'?'This postal code is outside the listed service area. You can still ask J&G about availability.':'Send a service request with this postal code and J&G will confirm whether we cover your address.';
    next.href=queryLink(base,{postal:r.code});next.hidden=false;
   });
  });
  const form=$('#request-form');
  if(form){
-  const steps=$$('[data-step]',form), tabs=$$('[data-step-tab]'), submit=$('[data-submit]',form), review=$('[data-review]',form), success=$('[data-success]'), download=$('[data-download]'), status=$('[data-form-status]',form), errorBox=$('[data-form-error]',form);
+  const steps=$$('[data-step]',form), tabs=$$('[data-step-tab]'), submit=$('[data-submit]',form), review=$('[data-review]',form), success=$('[data-success]'), status=$('[data-form-status]',form), errorBox=$('[data-form-error]',form);
   const fields=['service','postal','timing','issue','name','preference','phone','email','consent'];
-  let step=0,busy=false,prepared=null;
-  const live=cfg.launchReady===true&&core.endpointValid(cfg.bookingEndpoint);
+  let step=0,busy=false;
   function data(){const obj=Object.fromEntries(new FormData(form).entries());obj.consent=form.elements.consent.checked;return obj;}
   function clearErrors(){
    fields.forEach(name=>{let el=$('#'+name+'-error',form);if(el){el.hidden=true;el.textContent='';} $$('[name="'+name+'"]',form).forEach(f=>{f.removeAttribute('aria-invalid');f.removeAttribute('aria-describedby');});});
@@ -195,12 +207,7 @@ if(core){
    const pref=form.elements.preference.value;
    form.elements.phone.required=pref==='phone';form.elements.email.required=pref==='email';
   }
-  function done(text){
-   prepared=live?null:text;form.hidden=true;success.hidden=false;download.hidden=live;
-   $('[data-success-title]',success).textContent=live?'Your service request was received.':'Your request is prepared.';
-   $('[data-success-message]',success).textContent=live?'Your request was accepted by the service intake system. This is not a confirmed appointment; J&G must confirm the next steps.':'Nothing was sent to J&G in this preview. Download your request if you would like to keep a copy. No appointment has been booked.';
-   success.focus();
-  }
+  function done(){form.hidden=true;success.hidden=false;success.focus();}
   $$('[data-next]',form).forEach(b=>{b.disabled=false;b.addEventListener('click',advance);});
   $$('[data-back]',form).forEach(b=>b.addEventListener('click',()=>{if(!busy){clearErrors();setStep(Math.max(0,step-1));}}));
   form.addEventListener('input',e=>{const field=e.target;if(field.name){const err=$('#'+field.name+'-error',form);if(err)err.hidden=true;field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}if(field.name==='preference')preference();});
@@ -209,23 +216,43 @@ if(core){
    const raw=data(), all=core.validate(raw,cfg.serviceLabels);
    if(Object.keys(all).length){const failing=[0,1,2].find(n=>Object.keys(core.validateStep(raw,n,cfg.serviceLabels)).length);setStep(failing,false);displayErrors(core.validateStep(raw,failing,cfg.serviceLabels));return;}
    const payload=core.normalize(raw);
-   if(!live){done(core.formatRequest(payload,cfg.serviceLabels));return;}
    busy=true;submit.disabled=true;$$('[data-back]',form).forEach(b=>b.disabled=true);status.textContent='Sending your request…';
-   const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),15000);
    try{
-    const response=await fetch(cfg.bookingEndpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...payload,serviceLabel:cfg.serviceLabels[payload.service]}),credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
-    if(!response.ok)throw new Error('Rejected');
-    const type=response.headers.get('content-type')||'';
-    if(type.includes('application/json')){const body=await response.json();if(body&&body.ok===false)throw new Error('Rejected');}
+    await sendForm(form,{...payload,service:cfg.serviceLabels[payload.service],consent:'yes',subject:raw.subject,'bot-field':raw['bot-field']});
     done();
-   }catch(err){errorBox.textContent='We could not confirm receipt. Your details remain here. Please check your connection before trying again, or contact J&G directly.';errorBox.hidden=false;errorBox.setAttribute('tabindex','-1');errorBox.focus();}
-   finally{clearTimeout(timeout);busy=false;submit.disabled=false;$$('[data-back]',form).forEach(b=>b.disabled=false);status.textContent='';}
+   }catch(err){errorBox.textContent=sendFailed;errorBox.hidden=false;errorBox.setAttribute('tabindex','-1');errorBox.focus();}
+   finally{busy=false;submit.disabled=false;$$('[data-back]',form).forEach(b=>b.disabled=false);status.textContent='';}
   });
-  download.addEventListener('click',()=>{if(!prepared)return;const url=URL.createObjectURL(new Blob([prepared],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='JG-service-request.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  $('[data-reset]',success).addEventListener('click',()=>{prepared=null;form.reset();success.hidden=true;form.hidden=false;clearErrors();preference();setStep(0);});
+  $('[data-reset]',success).addEventListener('click',()=>{form.reset();success.hidden=true;form.hidden=false;clearErrors();preference();setStep(0);});
   const params=new URLSearchParams(location.search), s=params.get('service'), p=core.postal(params.get('postal'));
   if(core.hasService(s,cfg.serviceLabels))form.elements.service.value=s;if(p)form.elements.postal.value=p;
   preference();setStep(0,false);
+ }
+ /* Contact form: Netlify Forms receives the URL-encoded post. Without JavaScript the browser posts it natively. */
+ const contact=$('#contact-form');
+ if(contact){
+  const send=$('[type="submit"]',contact),status=$('[data-contact-status]',contact),errorBox=$('[data-contact-error]',contact),success=$('[data-contact-success]');
+  let busy=false;
+  contact.noValidate=true;
+  function mark(name,msg){
+   const field=contact.elements.namedItem(name),el=$('#contact-'+name+'-error',contact);if(!field||!el)return;
+   el.textContent=msg||'';el.hidden=!msg;
+   if(msg){field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',el.id);}else{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}
+  }
+  contact.addEventListener('input',e=>mark(e.target.name));
+  contact.addEventListener('submit',async e=>{
+   e.preventDefault();if(busy)return;
+   const body=new FormData(contact),errors=core.validateContact(Object.fromEntries(body.entries())),failing=Object.keys(errors);
+   errorBox.hidden=true;['name','email','phone','message'].forEach(n=>mark(n,errors[n]));
+   if(failing.length){contact.elements.namedItem(failing[0]).focus();return;}
+   busy=true;send.disabled=true;status.textContent='Sending your message…';
+   try{
+    await sendForm(contact,Object.fromEntries(body.entries()));
+    contact.reset();contact.hidden=true;success.hidden=false;success.focus();
+   }catch(err){errorBox.textContent=sendFailed;errorBox.hidden=false;errorBox.focus();}
+   finally{busy=false;send.disabled=false;status.textContent='';}
+  });
+  $('[data-contact-reset]',success).addEventListener('click',()=>{success.hidden=true;contact.hidden=false;contact.elements.namedItem('name').focus();});
  }
 }
 /* Reveal only enhanced pages; all page content is present in HTML. */
