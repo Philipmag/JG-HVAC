@@ -4,7 +4,7 @@
   "private":true,
   "description":"Optional development tests for the J&G Appliances and HVAC Services website; no production dependencies.",
   "scripts":{
-    "test":"node --test tests/core.test.cjs tests/experience.test.cjs && python3 tests/verify_site.py",
+    "test":"node --test tests/core.test.cjs tests/experience.test.cjs tests/availability.test.mjs && python3 tests/verify_site.py",
     "test:browser":"node tests/browser.cjs",
     "serve":"python3 -m http.server 8000"
   },

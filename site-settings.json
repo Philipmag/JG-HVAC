@@ -20,6 +20,12 @@
   "formDeliveryVerified": false,
   "servicePostalPrefixes": [],
   "serviceAreaConfirmed": false,
+  "booking": {
+    "minNoticeDays": 1,
+    "windowDays": 60,
+    "closedWeekdays": [],
+    "closedDates": []
+  },
   "showRegistration": false,
   "registrationNumber": "",
   "registrationUrl": "",

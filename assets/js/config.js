@@ -6,6 +6,12 @@ window.JG_CONFIG = {
   "launchReady": false,
   "phone": "+1 (705) 808-2624",
   "email": "customer@jghvacapp.ca",
+  "booking": {
+    "minNoticeDays": 1,
+    "windowDays": 60,
+    "closedWeekdays": [],
+    "closedDates": []
+  },
   "serviceLabels": {
     "furnace": "Furnace services",
     "ac": "Air conditioning",
