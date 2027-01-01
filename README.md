@@ -53,7 +53,7 @@ They work only on Netlify. A local server shows the error message. Keep field na
 
 On 30 December 2026 the domain used Wix nameservers and pointed to Wix. Its email ran on Google Workspace: five `MX` records (`aspmx.l.google.com` and its alternates), an SPF `TXT` record (`v=spf1 include:_spf.google.com ~all`) and a `google-site-verification` `TXT` record.
 
-Keep the nameservers where they are, and change only the website records (the root `A` records and the `www` `CNAME`) to the values Netlify gives. Moving the nameservers to Netlify would stop email unless every mail record is copied first.
+Keep the nameservers where they are, and change only the website records (the root `A` records and the `www` `CNAME`) to the values Netlify gives. Netlify's documented values are an `A` record for the root domain to `75.2.60.5`, replacing the three Wix addresses (`185.230.63.107`, `.171`, `.186`), and a `CNAME` for `www` to `jg-hvac.netlify.app`. Add the domain in Netlify first and use the values shown there if they differ. Moving the nameservers to Netlify would stop email unless every mail record is copied first.
 
 ## Tests
 

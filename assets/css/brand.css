@@ -395,3 +395,12 @@ html:not(.js) .project-show :is(.slide-controls,.project-thumbs){display:none}
 @media(max-width:650px){.brand img{height:42px}.footer .brand img{height:44px}.about-logo{padding:24px 16px}}
 @media(max-width:340px){.brand img{height:38px}}
 @media(max-width:340px){.utility,.utility a{font-size:.72rem}}
+/* Inner page headers match the dark blue home page. */
+.page-hero{background:var(--navy);color:#fff}
+.page-hero h1{color:#fff}
+.page-hero p{color:#d4dff3}
+.page-hero .eyebrow{color:#eff3fa}
+.page-hero .breadcrumbs,.page-hero .breadcrumbs [aria-current=page]{color:#c3d0e8}
+.page-hero .breadcrumbs a{color:#fff}
+.page-hero a:focus-visible{outline-color:var(--yellow)}
+.page-hero .icon-tile{background:var(--blue)}
