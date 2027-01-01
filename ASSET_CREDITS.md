@@ -23,5 +23,5 @@ The original favicon and inline line icons are custom simple graphic marks. Font
 
 ## Version 2 assets
 - equipment-3d.webp, equipment-3d-sm.webp and equipment-3d.mp4: original local 3D scene rendered in Blender; no sound or third-party product assets.
-- brand-mark.svg and assets/brand/brand-lockup files: original J&G roof/airflow monogram and outlined wordmark. Standalone logo lettering is outlined from Liberation Sans; website lettering uses the already bundled fonts.
+- assets/brand/: J&G company logo supplied by the business on 1 January 2027, with resized and cropped copies.
 - Design cleanup informed by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.

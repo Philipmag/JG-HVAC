@@ -16,7 +16,7 @@
 | Generic hero slogan and thick accent-coloured display lettering | Specific service headline, quieter type and one yellow phrase |
 | Repeated uppercase labels and decorative trust text | Remove labels that repeat headings; retain service categories and process information |
 | Teal overlays, decorative circles and colour-shaded effects | Solid cobalt, navy and yellow; neutral backgrounds; no decorative glows or blobs |
-| Template fan icon | Original J/G roof monogram |
+| Template fan icon | J&G company logo |
 | Repeated vague service descriptions | Concrete equipment and repair or installation scope; concise quotations and appointment language |
 | Catalogue only | Optional swipe service chooser with skip, choose, undo and reset; browsing remains available |
 | Photo carousel lacked a distinctive first frame | Original Blender-rendered condenser and wall unit, with silent motion and static fallback |
@@ -40,16 +40,25 @@ Blue signals the technical, cooling side of the company; yellow signals warmth a
 
 ## Logo
 
-The yellow roof identifies residential service. The white J and yellow G form a small interlocking monogram. The curved G represents circulation, while the J suggests an airflow or pipe turn. The mark is flat at all sizes, including favicon size. It does not imply a manufacturer partnership or technical certification.
+Supplied by the business on 1 January 2027. It replaces the earlier blue and yellow monogram.
 
-Files:
-- assets/images/brand-mark.svg (responsive website mark and favicon source)
-- assets/brand/brand-lockup.svg (editable outlined horizontal lockup)
-- assets/brand/brand-lockup-dark.svg (dark-background version)
-- assets/brand/brand-mark.svg (standalone vector)
-- assets/brand/brand-lockup.png and brand-mark.png (raster exports, when present)
+| Design | Use | Status |
+|---|---|---|
+| First design: emblem, divider and name | Website navigation and mobile header | In use |
+| Final design: appliance illustrations and slogan | Official logo, About page, marketing, business cards, vehicles | File not received yet. The About page shows the first design with the slogan as text |
 
-The requested separate logo-design skill was not available in the installed skill catalogue, local skill directories or Library search. The logo was drawn directly as original vector geometry, with a separate outlined wordmark. This is a concept, not a registered trademark or legal clearance search.
+Meaning: the house stands for residential comfort, the flame for heating and furnace services, the snowflake for cooling and air conditioning, the appliances for appliance installation and repair, and the red and blue curves for heating, cooling and airflow.
+
+Slogan: "Keep Your Home Comfortable All Year Round" (`slogan` in `site-settings.json`).
+
+Files in `assets/brand/`:
+- `logo-horizontal.png`: full-size first design, transparent background
+- `logo-horizontal.webp`: website copy
+- `icon-512.png`, `apple-touch-icon.png`: emblem on white
+- `favicon.png`: the flame alone, because the full emblem is unreadable in a browser tab
+- `social-card.png`: preview image for shared links
+
+Use the logo on white or a very light background. Its navy lettering disappears on dark blue. Do not recolour it. These are pixel images, so get a vector file (SVG, AI, EPS or PDF) before printing large signs or vehicle graphics.
 
 ## Design references
 

@@ -143,7 +143,7 @@ async function main(){
   console.log('PASS '+pages.length+' pages at five widths: layout, phone and email links');
   const expected=['HTTP 404 ','HTTP 500 '].map(p=>p+new URL('/',base).href);
   assert.deepEqual(problems.filter(p=>!expected.includes(p)),[]);
-  await page.goto(base+'missing/nested/page');assert.equal(await page.locator('.brand-mark img').first().evaluate(e=>e.naturalWidth>0),true);await page.locator('main a').click();await page.waitForURL(base+'index.html');
+  await page.goto(base+'missing/nested/page');assert.equal(await page.locator('.brand img').first().evaluate(e=>e.naturalWidth>0),true);await page.locator('main a').click();await page.waitForURL(base+'index.html');
   console.log('PASS not-found page at a nested path');
   const nojs=await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:812}});
   await nojs.goto(base+'index.html');assert.ok(await nojs.locator('h1').isVisible());assert.ok(await nojs.locator('.hero-visual [data-slide="0"]').isVisible());await waitVisible(nojs.locator('.no-js-nav'));
