@@ -17,6 +17,20 @@ Styles are in `assets/css/brand.css` (current design) and `assets/css/site.css` 
 
 **Reviews.** Copy a review word for word from the Google listing into `reviews` in `site-settings.json`. Do not edit the wording or add reviews from anywhere else without permission. Ratings are deliberately left out of the structured data, because Google does not allow a business to mark up reviews of itself on its own site.
 
+## Visit calendar
+
+Visitors pick one day, or a first and last day, on the Request service page. Days that cannot be booked stay visible but crossed out. A choice is a request: it does not reserve the day, and other visitors can pick it too, until the owner blocks it.
+
+**Blocking days from a phone (recommended).** The function in `netlify/functions/availability.mjs` reads a Google Calendar:
+
+1. In Google Calendar, create a separate calendar named "Unavailable". Every event on it blocks each day it touches, so do not use a personal calendar. Repeating events work.
+2. In that calendar's settings, copy the "Secret address in iCal format".
+3. In Netlify, add it as the environment variable `JG_UNAVAILABLE_ICS_URL`, then redeploy. Never put the address in this repository.
+
+Google can take a while to refresh that address after an event changes, so call the customer if a same-day clash comes in. The website receives only dates, never event titles.
+
+**Fixed rules** are in `booking` in `site-settings.json`: `minNoticeDays` (1 means today cannot be booked online), `windowDays` (how far ahead), `closedWeekdays` (0 is Sunday, 6 is Saturday) and `closedDates` (such as `"2027-07-01"`). Rebuild after a change.
+
 ## Forms
 
 Both forms use Netlify Forms: `service-request` and `contact`. They post to `/` and show a confirmation only if Netlify answers with a success status. Netlify answers 404 for a form it does not recognise. On failure, the visitor keeps what they typed and sees the phone number. A hidden trap field and Netlify's spam filter handle spam.
@@ -28,17 +42,18 @@ They work only on Netlify. A local server shows the error message. Keep field na
 ## Launch checklist
 
 1. Add both email notifications, send a test through each form, and confirm that it reaches the inbox. Then set `formDeliveryVerified` to `true`.
-2. Confirm the service area: `market`, `marketConfirmed`, `servicePostalPrefixes` (first three characters, such as `K9J`) and `serviceAreaConfirmed`.
-3. Confirm any contractor registration to display: `showRegistration`, `registrationNumber`, `registrationUrl`.
-4. With the owner's authorization, connect `jghvacapp.ca` in Netlify (see below).
-5. Set `launchReady` to `true`, rebuild and commit. This removes `noindex`, and creates the sitemap. The build refuses to do this while a required setting is missing.
-6. Submit the sitemap in Google Search Console and add the website to the Google listing.
+2. Connect the Unavailable calendar, and confirm the notice period and any weekly days off.
+3. Confirm the service area: `market`, `marketConfirmed`, `servicePostalPrefixes` (first three characters, such as `K9J`) and `serviceAreaConfirmed`. The postal code checker stays hidden until then.
+4. Confirm any contractor registration to display: `showRegistration`, `registrationNumber`, `registrationUrl`.
+5. With the owner's authorization, connect `jghvacapp.ca` in Netlify (see below).
+6. Set `launchReady` to `true`, rebuild and commit. This removes `noindex`, and creates the sitemap. The build refuses to do this while a required setting is missing.
+7. Submit the sitemap in Google Search Console and add the website to the Google listing.
 
 ### Domain
 
 On 30 December 2026 the domain used Wix nameservers and pointed to Wix. Its email ran on Google Workspace: five `MX` records (`aspmx.l.google.com` and its alternates), an SPF `TXT` record (`v=spf1 include:_spf.google.com ~all`) and a `google-site-verification` `TXT` record.
 
-Keep the nameservers where they are, and change only the website records (the root `A` records and the `www` `CNAME`) to the values Netlify gives. Moving the nameservers to Netlify would stop email unless every mail record is copied first.
+Keep the nameservers where they are, and change only the website records (the root `A` records and the `www` `CNAME`) to the values Netlify gives. Netlify's documented values are an `A` record for the root domain to `75.2.60.5`, replacing the three Wix addresses (`185.230.63.107`, `.171`, `.186`), and a `CNAME` for `www` to `jg-hvac.netlify.app`. Add the domain in Netlify first and use the values shown there if they differ. Moving the nameservers to Netlify would stop email unless every mail record is copied first.
 
 ## Tests
 

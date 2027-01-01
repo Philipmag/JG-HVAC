@@ -45,12 +45,16 @@ function swipe(el,fn){
 $$('[data-carousel]').forEach(carousel=>{
  const slides=$$('[data-slide]',carousel), dots=$$('[data-slide-to]',carousel), play=$('[data-slide-play]',carousel), status=$('[data-slide-status]',carousel);
  if(!slides.length)return;
- let i=0,timer=null,playing=!motion.matches,hover=false,focused=false,inView=true;
+ /* The photo changes on its own for everyone, and Pause stops it. Reduced-motion visitors get a plain change with no movement (see the CSS). */
+ const wait=Number(carousel.dataset.interval)||5500;
+ let i=0,timer=null,playing=true,focused=false,inView=true;
  function clear(){if(timer!==null){clearInterval(timer);timer=null;}}
  function sync(){
   clear();
-  if(play){play.innerHTML=playing?pauseIcon:playIcon;play.setAttribute('aria-label',playing?'Pause slideshow':'Play slideshow');play.setAttribute('aria-pressed',String(!playing));}
-  if(playing&&!hover&&!focused&&!document.hidden&&inView&&!motion.matches)timer=setInterval(()=>{if(!document.body.classList.contains('modal-open'))show(i+1,false);},5500);
+  if(play){play.innerHTML=playing?pauseIcon:playIcon;play.setAttribute('aria-label',playing?'Pause slideshow':'Play slideshow');}
+  const running=playing&&!focused&&!document.hidden&&inView;
+  carousel.classList.toggle('is-running',running);
+  if(running)timer=setInterval(()=>{if(!document.body.classList.contains('modal-open'))show(i+1,false);},wait);
  }
  function show(n,announce=true){
   i=(n+slides.length)%slides.length;
@@ -68,16 +72,13 @@ $$('[data-carousel]').forEach(carousel=>{
  dots.forEach((b,j)=>b.addEventListener('click',()=>show(j)));
  $('[data-slide-prev]',carousel)?.addEventListener('click',()=>show(i-1));
  $('[data-slide-next]',carousel)?.addEventListener('click',()=>show(i+1));
- if(play){play.addEventListener('click',()=>{playing=!playing;sync();});if(motion.matches){play.disabled=true;play.setAttribute('aria-label','Autoplay disabled by reduced motion preference');}}
- carousel.addEventListener('mouseenter',()=>{hover=true;sync();});
- carousel.addEventListener('mouseleave',()=>{hover=false;sync();});
- carousel.addEventListener('focusin',()=>{focused=true;sync();});
- carousel.addEventListener('focusout',e=>{if(!carousel.contains(e.relatedTarget)){focused=false;sync();}});
+ if(play)play.addEventListener('click',()=>{playing=!playing;sync();});
+ /* Keyboard focus pauses the change so the photo does not move under the visitor. A mouse click does not. */
+ carousel.addEventListener('focusin',e=>{const held=e.target.matches(':focus-visible')&&e.target!==play;if(held!==focused){focused=held;sync();}});
+ carousel.addEventListener('focusout',e=>{if(focused&&!carousel.contains(e.relatedTarget)){focused=false;sync();}});
  carousel.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(i+(e.key==='ArrowRight'?1:-1));}});
  document.addEventListener('visibilitychange',sync);
  if('IntersectionObserver'in window)new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;sync();},{threshold:.15}).observe(carousel);
- const motionChange=()=>{playing=!motion.matches;if(play)play.disabled=motion.matches;sync();};
- if(motion.addEventListener)motion.addEventListener('change',motionChange);else if(motion.addListener)motion.addListener(motionChange);
  swipe(carousel,d=>show(i+d));show(0,false);
 });
 /* Filter service and project cards. */
@@ -130,6 +131,66 @@ if(dialog&&gallery.length){
 /* Native, keyboard-accessible FAQ. */
 $$('[data-accordion]').forEach(group=>{const items=$$('details',group);items.forEach(d=>d.addEventListener('toggle',()=>{if(d.open)items.forEach(o=>{if(o!==d)o.open=false;});}));});
 /* Form tools. */
+/* Visit calendar: pick a day, or a first and last day. Unavailable days stay visible but cannot be chosen. */
+function bookingCalendar(box,input){
+ const rules={...cfg.booking,closedDates:[...(cfg.booking.closedDates||[])],today:core.businessToday()};
+ const body=$('[data-days]',box),title=$('[data-month]',box),prev=$('[data-month-prev]',box),next=$('[data-month-next]',box),status=$('[data-dates-status]',box),clearButton=$('[data-dates-clear]',box),hint=status.textContent;
+ const last=core.addDays(rules.today,rules.windowDays);
+ let start='',end='',focus=core.addDays(rules.today,rules.minNoticeDays),month='';
+ const reason=day=>core.dayBlocked(day,rules);
+ while(reason(focus)&&focus<last)focus=core.addDays(focus,1);
+ function choose(day){
+  if(reason(day))return;
+  if(start&&!end&&day>start)end=day;else{start=day===start&&!end?'':day;end='';}
+  focus=day;update();
+ }
+ function update(){
+  input.value=start?start+(end?'/'+end:''):'';
+  status.textContent=start?core.describeDates(input.value,rules)+(end?'':'. Pick a later day too if you want a range.'):hint;
+  clearButton.hidden=!start;$('#dates-error',box).hidden=true;draw();
+ }
+ function draw(refocus){
+  month=focus.slice(0,7);const first=month+'-01',lead=new Date(first+'T00:00:00Z').getUTCDay();
+  title.textContent=new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(first+'T00:00:00Z'));
+  prev.disabled=month<=rules.today.slice(0,7);next.disabled=month>=last.slice(0,7);
+  body.replaceChildren();
+  for(let day=core.addDays(first,-lead);day.slice(0,7)<=month;){
+   const row=body.insertRow();
+   for(let i=0;i<7;i++,day=core.addDays(day,1)){
+    const cell=row.insertCell();if(day.slice(0,7)!==month)continue;
+    const why=reason(day),picked=day===start||day===end,inside=end&&day>start&&day<end,b=document.createElement('button');
+    b.type='button';b.textContent=String(Number(day.slice(8)));b.dataset.day=day;b.tabIndex=day===focus?0:-1;
+    b.setAttribute('aria-label',core.longDate(day)+(why?', '+why:'')+(picked||(inside&&!why)?', selected':''));
+    if(why)b.setAttribute('aria-disabled','true');else b.setAttribute('aria-pressed',String(Boolean(picked||inside)));
+    b.className=[why?'closed':'open',picked?'picked':'',inside?'inside':''].filter(Boolean).join(' ');
+    if(day===rules.today)b.setAttribute('aria-current','date');
+    cell.append(b);
+   }
+  }
+  if(refocus)$('[tabindex="0"]',body).focus();
+ }
+ function move(day,refocus){focus=day<rules.today?rules.today:day>last?last:day;draw(refocus);}
+ const shift=n=>{const d=new Date(month+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);let day=d.toISOString().slice(0,10);while(reason(day)&&core.addDays(day,1).slice(0,7)===day.slice(0,7))day=core.addDays(day,1);move(day);};
+ prev.addEventListener('click',()=>shift(-1));next.addEventListener('click',()=>shift(1));
+ body.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;const day=b.dataset.day;if(reason(day)){status.textContent=core.longDate(day)+' is '+reason(day)+'. Please pick another day.';return;}choose(day);$('[data-day="'+day+'"]',body).focus();});
+ body.addEventListener('keydown',e=>{
+  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key],day=e.target.dataset.day;if(!step||!day)return;
+  e.preventDefault();move(core.addDays(day,step),true);
+ });
+ function clear(){start=end='';update();}
+ clearButton.addEventListener('click',()=>{clear();$('[tabindex="0"]',body).focus();});
+ update();
+ /* Days the owner has blocked. If this cannot be read, the calendar still works and J&G confirms the visit as usual. */
+ fetch('/api/availability').then(r=>r.ok?r.json():null).then(a=>{
+  if(!a||!a.closed.length)return;
+  rules.closedDates.push(...a.closed);
+  const lost=(start&&reason(start))||(end&&reason(end));
+  while(!start&&reason(focus)&&focus<last)focus=core.addDays(focus,1);
+  if(lost){start=end='';}
+  update();if(lost)status.textContent='The day you picked is not available. Please pick another.';
+ }).catch(()=>{});
+ return {rules,clear};
+}
 /* Netlify answers a form post with 200 only when it has accepted it, and 404 when it has not. */
 async function sendForm(form,data){
  const body=new URLSearchParams({'form-name':form.getAttribute('name'),...data}),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
@@ -172,8 +233,9 @@ if(core){
  const form=$('#request-form');
  if(form){
   const steps=$$('[data-step]',form), tabs=$$('[data-step-tab]'), submit=$('[data-submit]',form), review=$('[data-review]',form), success=$('[data-success]'), status=$('[data-form-status]',form), errorBox=$('[data-form-error]',form);
-  const fields=['service','postal','timing','issue','name','preference','phone','email','consent'];
+  const fields=['service','postal','timing','dates','issue','name','preference','phone','email','consent'];
   let step=0,busy=false;
+  const booking=bookingCalendar($('[data-booking]',form),form.elements.dates);
   function data(){const obj=Object.fromEntries(new FormData(form).entries());obj.consent=form.elements.consent.checked;return obj;}
   function clearErrors(){
    fields.forEach(name=>{let el=$('#'+name+'-error',form);if(el){el.hidden=true;el.textContent='';} $$('[name="'+name+'"]',form).forEach(f=>{f.removeAttribute('aria-invalid');f.removeAttribute('aria-describedby');});});
@@ -184,13 +246,13 @@ if(core){
    Object.entries(errors).forEach(([name,msg])=>{
     const el=$('#'+name+'-error',form), fs=$$('[name="'+name+'"]',form);
     if(el){el.hidden=false;el.textContent=msg;}
-    fs.forEach(f=>{f.setAttribute('aria-invalid','true');if(el)f.setAttribute('aria-describedby',el.id);});if(!first&&fs.length)first=fs[0];
+    fs.forEach(f=>{f.setAttribute('aria-invalid','true');if(el)f.setAttribute('aria-describedby',el.id);});if(!first&&fs.length)first=name==='dates'?$('[data-days] [tabindex="0"]',form):fs[0];
    });
    if(first)first.focus();
   }
   function renderReview(){
    review.replaceChildren();
-   core.fields(data(),cfg.serviceLabels).forEach(([k,v])=>{const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);review.append(row);});
+   core.fields(data(),cfg.serviceLabels,booking.rules).forEach(([k,v])=>{const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);review.append(row);});
   }
   function setStep(n,focus=true){
    step=n;steps.forEach((s,i)=>s.hidden=i!==n);
@@ -198,8 +260,9 @@ if(core){
    if(n===2)renderReview();
    if(focus){let legend=$('legend',steps[n]);legend.setAttribute('tabindex','-1');legend.focus();}
   }
+  function timing(){$('[data-booking]',form).hidden=form.elements.timing.value!==core.PICK;}
   function advance(){
-   if(busy||step>=2)return;clearErrors();const errors=core.validateStep(data(),step,cfg.serviceLabels);if(Object.keys(errors).length){displayErrors(errors);return;}
+   if(busy||step>=2)return;clearErrors();const errors=core.validateStep(data(),step,cfg.serviceLabels,booking.rules);if(Object.keys(errors).length){displayErrors(errors);return;}
    if(step===0)form.elements.postal.value=core.postal(form.elements.postal.value);
    setStep(step+1);
   }
@@ -210,23 +273,23 @@ if(core){
   function done(){form.hidden=true;success.hidden=false;success.focus();}
   $$('[data-next]',form).forEach(b=>{b.disabled=false;b.addEventListener('click',advance);});
   $$('[data-back]',form).forEach(b=>b.addEventListener('click',()=>{if(!busy){clearErrors();setStep(Math.max(0,step-1));}}));
-  form.addEventListener('input',e=>{const field=e.target;if(field.name){const err=$('#'+field.name+'-error',form);if(err)err.hidden=true;field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}if(field.name==='preference')preference();});
+  form.addEventListener('input',e=>{const field=e.target;if(field.name){const err=$('#'+field.name+'-error',form);if(err)err.hidden=true;field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}if(field.name==='preference')preference();if(field.name==='timing'){timing();$('#dates-error',form).hidden=true;}});
   form.addEventListener('submit',async e=>{
    e.preventDefault();if(busy)return;if(step<2){advance();return;}clearErrors();
-   const raw=data(), all=core.validate(raw,cfg.serviceLabels);
-   if(Object.keys(all).length){const failing=[0,1,2].find(n=>Object.keys(core.validateStep(raw,n,cfg.serviceLabels)).length);setStep(failing,false);displayErrors(core.validateStep(raw,failing,cfg.serviceLabels));return;}
+   const raw=data(), all=core.validate(raw,cfg.serviceLabels,booking.rules);
+   if(Object.keys(all).length){const failing=[0,1,2].find(n=>Object.keys(core.validateStep(raw,n,cfg.serviceLabels,booking.rules)).length);setStep(failing,false);displayErrors(core.validateStep(raw,failing,cfg.serviceLabels,booking.rules));return;}
    const payload=core.normalize(raw);
    busy=true;submit.disabled=true;$$('[data-back]',form).forEach(b=>b.disabled=true);status.textContent='Sending your request…';
    try{
-    await sendForm(form,{...payload,service:cfg.serviceLabels[payload.service],consent:'yes',subject:raw.subject,'bot-field':raw['bot-field']});
+    await sendForm(form,{...payload,service:cfg.serviceLabels[payload.service],dates:core.describeDates(payload.dates,booking.rules),consent:'yes',subject:raw.subject,'bot-field':raw['bot-field']});
     done();
    }catch(err){errorBox.textContent=sendFailed;errorBox.hidden=false;errorBox.setAttribute('tabindex','-1');errorBox.focus();}
    finally{busy=false;submit.disabled=false;$$('[data-back]',form).forEach(b=>b.disabled=false);status.textContent='';}
   });
-  $('[data-reset]',success).addEventListener('click',()=>{form.reset();success.hidden=true;form.hidden=false;clearErrors();preference();setStep(0);});
+  $('[data-reset]',success).addEventListener('click',()=>{form.reset();success.hidden=true;form.hidden=false;clearErrors();booking.clear();timing();preference();setStep(0);});
   const params=new URLSearchParams(location.search), s=params.get('service'), p=core.postal(params.get('postal'));
   if(core.hasService(s,cfg.serviceLabels))form.elements.service.value=s;if(p)form.elements.postal.value=p;
-  preference();setStep(0,false);
+  timing();preference();setStep(0,false);
  }
  /* Contact form: Netlify Forms receives the URL-encoded post. Without JavaScript the browser posts it natively. */
  const contact=$('#contact-form');

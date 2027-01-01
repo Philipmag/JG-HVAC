@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const c=require('../assets/js/request-core.js');
 const labels={furnace:'Furnace service',dryer:'Dryer repair'};
-const valid={service:'furnace',postal:'k9j1a1',timing:'Flexible',issue:'No heat in the house',name:'Test Example',preference:'email',email:'test@example.invalid',phone:'',consent:true};
+const valid={service:'furnace',postal:'k9j1a1',timing:'First available',issue:'No heat in the house',name:'Test Example',preference:'email',email:'test@example.invalid',phone:'',consent:true};
 test('Canadian postal validation and normalization',()=>{
  assert.equal(c.postal(' k9j1a1 '),'K9J 1A1');
  for(const value of ['123456','D9J 1A1','K9U 1A1','K9J 1I1','W9J 1A1','K9J 1A','K9J-1A1','',null])assert.equal(c.postal(value),'');
@@ -46,4 +46,20 @@ test('contact message requires name, email and message; phone is optional but ch
  assert.deepEqual(Object.keys(c.validateContact({})).sort(),['email','message','name']);
  assert.ok(c.validateContact({...msg,phone:'123'}).phone);
  assert.ok(c.validateContact({...msg,message:'a'.repeat(2001)}).message);
+});
+const rules={today:'2027-01-04',minNoticeDays:1,windowDays:60,closedWeekdays:[0],closedDates:['2027-01-06']};
+test('calendar blocks past, short-notice, closed and far-off days',()=>{
+ assert.equal(c.dayBlocked('2027-01-03',rules),'past');assert.ok(c.dayBlocked('2027-01-04',rules));assert.equal(c.dayBlocked('2027-01-05',rules),'');
+ assert.equal(c.dayBlocked('2027-01-06',rules),'unavailable');assert.equal(c.dayBlocked('2027-01-10',rules),'unavailable');
+ assert.equal(c.dayBlocked('2027-03-05',rules),'');assert.ok(c.dayBlocked('2027-03-06',rules));
+});
+test('a request needs a valid open day or range, unless the first available visit is chosen',()=>{
+ const pick=dates=>c.validateStep({...valid,timing:c.PICK,dates},0,labels,rules);
+ assert.deepEqual(pick('2027-01-05'),{});assert.deepEqual(pick('2027-01-05/2027-01-08'),{});
+ for(const bad of ['','2027-02-30','2027-01-08/2027-01-05','2027-01-06','2027-01-05/2027-01-10','soon'])assert.ok(pick(bad).dates,bad);
+ assert.deepEqual(c.validateStep(valid,0,labels,rules),{});
+});
+test('a range names the unavailable days inside it, and today follows Peterborough time',()=>{
+ assert.equal(c.describeDates('2027-01-05/2027-01-07',rules),'Tuesday, January 5, 2027 to Thursday, January 7, 2027 (except Wednesday, January 6)');
+ assert.equal(c.businessToday(new Date('2027-01-05T03:00:00Z')),'2027-01-04');
 });
